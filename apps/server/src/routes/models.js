@@ -18,8 +18,8 @@ const upload=multer({storage:multer.diskStorage({destination:root,filename:(_req
 
 function publicIp(ip){
  const family=net.isIP(ip);
- if(family===4){const [a,b,c]=ip.split('.').map(Number);return !(a===0||a===10||a===127||a>=224||(a===169&&b===254)||(a===172&&b>=16&&b<=31)||(a===192&&b===168)||(a===100&&b>=64&&b<=127)||(a===192&&b===0)||(a===198&&(b===18||b===19))||(a===203&&b===0&&c===113));}
- if(family===6){const v=ip.toLowerCase();return !(v==='::'||v==='::1'||v.startsWith('::ffff:')||v.startsWith('fc')||v.startsWith('fd')||/^fe[89ab]/.test(v)||v.startsWith('ff')||v.startsWith('2001:db8:'));}
+ if(family===4){const [a,b,c]=ip.split('.').map(Number);return !(a===0||a===10||a===127||a>=224||(a===169&&b===254)||(a===172&&b>=16&&b<=31)||(a===192&&b===168)||(a===100&&b>=64&&b<=127)||(a===192&&b===0)||(a===198&&(b===18||b===19))||(a===198&&b===51&&c===100)||(a===203&&b===0&&c===113));}
+ if(family===6){const v=ip.toLowerCase();return /^[23]/.test(v)&&!v.startsWith('2001:db8:')&&!v.startsWith('2001:0:')&&!v.startsWith('2002:');}
  return false;
 }
 async function resolvePublic(host){if(host==='localhost'||host.endsWith('.local')||host.endsWith('.localhost'))throw new Error('Local hosts are not allowed');const rows=await lookup(host,{all:true,verbatim:true});if(!rows.length||rows.some(x=>!publicIp(x.address)))throw new Error('Host must resolve only to public IP addresses');return rows[0];}
