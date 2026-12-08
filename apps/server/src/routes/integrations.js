@@ -14,6 +14,13 @@ router.get('/weather', async (req,res) => {
   const p=parsed.data,query=p.q?`q=${encodeURIComponent(p.q)}`:`lat=${p.lat}&lon=${p.lon}`;
   try{const r=await fetch(`https://api.openweathermap.org/data/2.5/forecast?${query}&appid=${process.env.OPENWEATHER_API_KEY}&units=metric`,{signal:AbortSignal.timeout(12000)});const data=await r.json();if(!r.ok)return res.status(r.status).json({error:data.message||'Weather provider error'});res.json(data);}catch{res.status(502).json({error:'Weather provider is temporarily unavailable'});}
 });
+router.get('/weather/current',async(req,res)=>{
+ const parsed=z.object({lat:z.coerce.number().min(-90).max(90).optional(),lon:z.coerce.number().min(-180).max(180).optional(),q:z.string().trim().min(2).max(120).optional()}).refine(v=>(v.lat!==undefined&&v.lon!==undefined)||!!v.q).safeParse(req.query);
+ if(!parsed.success)return res.status(400).json({error:'Provide a place name or latitude and longitude'});
+ if(!process.env.OPENWEATHER_API_KEY)return res.status(503).json({error:'Weather service is not configured'});
+ const p=parsed.data,query=p.q?`q=${encodeURIComponent(p.q)}`:`lat=${p.lat}&lon=${p.lon}`;
+ try{const r=await fetch(`https://api.openweathermap.org/data/2.5/weather?${query}&appid=${process.env.OPENWEATHER_API_KEY}&units=metric`,{signal:AbortSignal.timeout(10000)});const data=await r.json();if(!r.ok)return res.status(r.status).json({error:data.message||'Weather provider error'});res.json(data);}catch{res.status(502).json({error:'Weather provider is temporarily unavailable'});}
+});
 router.get('/weather/tiles/:layer/:z/:x/:y',async(req,res)=>{
  const p=z.object({layer:z.enum(['clouds_new','precipitation_new','pressure_new','temp_new','wind_new']),z:z.coerce.number().int().min(0).max(18),x:z.coerce.number().int().min(0).max(262143),y:z.coerce.number().int().min(0).max(262143)}).safeParse({...req.params,y:String(req.params.y||'').replace(/\.png$/i,'')});
  if(!p.success||!tileLayers.has(req.params.layer))return res.status(400).end();
