@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Viewer, Cartesian3, Cartographic, Math as CesiumMath,
-  createWorldTerrainAsync, createOsmBuildingsAsync, CustomShader, LightingModel, UniformType,
+  createWorldTerrainAsync, createOsmBuildingsAsync, CustomShader, LightingModel, UniformType, VaryingType,
   UrlTemplateImageryProvider, ScreenSpaceEventHandler,
   ScreenSpaceEventType, ClockRange, JulianDate,
   sampleTerrainMostDetailed, IonImageryProvider,
@@ -27,7 +27,7 @@ function createBuildingWindowShader() {
   return new CustomShader({
     lightingModel: LightingModel.PBR,
     uniforms: { u_night: { type: UniformType.FLOAT, value: 0.0 } },
-    varyings: { v_buildingPosition: 'VEC3', v_buildingNormal: 'VEC3' } as any,
+    varyings: { v_buildingPosition: VaryingType.VEC3, v_buildingNormal: VaryingType.VEC3 },
     vertexShaderText: `
       void vertexMain(VertexInput vsInput, inout czm_modelVertexOutput vsOutput) {
         v_buildingPosition = vsOutput.positionMC;
