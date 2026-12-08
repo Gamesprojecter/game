@@ -85,7 +85,7 @@ router.post('/inspect', async (req, res) => {
     for (const scriptUrl of (metadata.publicScripts || []).slice(0,12)) {
       try {
         const script = await safeFetch(scriptUrl);
-        const pattern = /(?:https?:\\/\\/[a-z0-9._-]+(?::\\d+)?\\/(?:api|graphql|v[0-9]+)[^\\s\"'<>]*)|(?:\\/(?:api|graphql|v[0-9]+)\\/[a-z0-9_./:{}-]*)/gi;
+        const pattern = /(?:https?:\/\/[a-z0-9._-]+(?::\d+)?\/(?:api|graphql|v[0-9]+)[^\s"'<>]*)|(?:\/(?:api|graphql|v[0-9]+)\/[a-z0-9_./:{}-]*)/gi;
         for (const match of script.body.matchAll(pattern)) { discovered.add(match[0].split('?')[0].slice(0,500)); if (discovered.size >= 100) break; }
       } catch { /* Public script may be unavailable; continue with the next one. */ }
       if (discovered.size >= 100) break;
