@@ -5,17 +5,18 @@
     "version": "0.1.0",
     "orientation": "landscape",
     "userInterfaceStyle": "dark",
-    "splash": {
-      "backgroundColor": "#07111f"
-    },
+    "splash": { "backgroundColor": "#07111f" },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Fly World uses the microphone for voice assistant requests and calls.",
+        "NSCameraUsageDescription": "Fly World uses the camera for video calls."
+      }
     },
     "android": {
-      "package": "com.gamesprojecter.flyworld"
+      "package": "com.gamesprojecter.flyworld",
+      "permissions": ["RECORD_AUDIO", "CAMERA", "INTERNET"]
     },
-    "web": {
-      "bundler": "metro"
-    }
+    "web": { "bundler": "metro" }
   }
 }
