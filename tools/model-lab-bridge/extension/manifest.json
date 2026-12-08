@@ -1,0 +1,45 @@
+{
+  "manifest_version": 3,
+  "name": "Fly World Model Lab Bridge",
+  "version": "1.0.0",
+  "description": "Transfers model archives the signed-in user has explicitly downloaded from RenderHub into Fly World Model Lab.",
+  "permissions": [
+    "storage",
+    "webRequest"
+  ],
+  "host_permissions": [
+    "https://*.renderhub.com/*",
+    "https://fly-world-web.onrender.com/*",
+    "https://fly-world-api.onrender.com/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Fly World Model Lab Bridge"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://fly-world-web.onrender.com/*"
+      ],
+      "js": [
+        "flyworld.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://*.renderhub.com/*"
+      ],
+      "js": [
+        "renderhub.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
