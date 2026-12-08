@@ -10,7 +10,7 @@ export function attachRealtime(httpServer) {
   io.use((socket, next) => {
     try {
       const token = socket.handshake.auth?.token;
-      const claims = jwt.verify(token, config.jwtSecret || 'development-only-change-me');
+      const claims = jwt.verify(token, config.jwtSecret);
       socket.userId = claims.sub;
       socket.nickname = claims.nickname;
       next();
