@@ -8,10 +8,10 @@ const cesiumPackage = require.resolve('cesium/package.json');
 const cesiumSource = path.join(path.dirname(cesiumPackage), 'Build', 'Cesium');
 export default defineConfig({
   plugins: [react(), viteStaticCopy({ targets: [
-    { src: `${cesiumSource}Workers/**`, dest: 'cesium/Workers' },
-    { src: `${cesiumSource}Assets/**`, dest: 'cesium/Assets' },
-    { src: `${cesiumSource}Widgets/**`, dest: 'cesium/Widgets' },
-    { src: `${cesiumSource}ThirdParty/**`, dest: 'cesium/ThirdParty' }
+    { src: path.join(cesiumSource, 'Workers', '**'), dest: 'cesium/Workers' },
+    { src: path.join(cesiumSource, 'Assets', '**'), dest: 'cesium/Assets' },
+    { src: path.join(cesiumSource, 'Widgets', '**'), dest: 'cesium/Widgets' },
+    { src: path.join(cesiumSource, 'ThirdParty', '**'), dest: 'cesium/ThirdParty' }
   ] })],
   define: { CESIUM_BASE_URL: JSON.stringify('/cesium') },
   server: { host: '0.0.0.0' },
