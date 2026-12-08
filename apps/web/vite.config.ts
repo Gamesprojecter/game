@@ -1,9 +1,9 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
-import { createRequire } from 'node:module';
-const require = createRequire(import.meta.url);
-const cesiumSource = require.resolve('cesium/Source/Cesium.js').replace(/Cesium\.js$/, '');
+import { fileURLToPath } from 'node:url';
+
+const cesiumSource = fileURLToPath(new URL('../../node_modules/cesium/Build/Cesium/', import.meta.url));
 export default defineConfig({
   plugins: [react(), viteStaticCopy({ targets: [
     { src: `${cesiumSource}Workers/**`, dest: 'cesium/Workers' },

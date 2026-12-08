@@ -10,7 +10,11 @@
     "dev:api": "npm --workspace apps/server run dev",
     "start:api": "npm --workspace apps/server start",
     "dev:client": "npm --workspace apps/client run start",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build:web": "npm run build --workspace apps/web",
+    "test:server": "npm test --workspace apps/server",
+    "typecheck:web": "npm run build --workspace apps/web",
+    "typecheck:mobile": "npx tsc --noEmit -p apps/client/tsconfig.json"
   },
   "engines": {
     "node": ">=20"
