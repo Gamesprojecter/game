@@ -30,7 +30,7 @@ function readGlbFromZip(zipPath){
    zip.on('error',fail);
    zip.on('entry',entry=>{
     const name=entry.fileName||'';
-    if(name.startsWith('/')||name.split(/[\\/]/).includes('..'))return fail(new Error('Archive contains an unsafe path'));
+    if(name.startsWith('/')||name.split(/[\\\/]/).includes('..'))return fail(new Error('Archive contains an unsafe path'));
     uncompressedTotal+=entry.uncompressedSize||0;
     if(uncompressedTotal>200*1024*1024)return fail(new Error('Archive expands beyond the allowed size'));
     if(name.toLowerCase().endsWith('.glb')&&!name.endsWith('/')){
