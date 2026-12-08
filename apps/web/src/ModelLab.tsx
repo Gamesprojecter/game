@@ -1,0 +1,7 @@
+import { useRef, useState } from 'react';
+const API=(import.meta.env.VITE_API_URL||'http://localhost:3000').replace(/\/$/,'');
+export default function ModelLab({token,onClose}:{token:string;onClose:()=>void}){
+ const file=useRef<HTMLInputElement>(null),[selected,setSelected]=useState<File|null>(null),[modelId,setModelId]=useState(''),[error,setError]=useState(''),[status,setStatus]=useState('');
+ async function upload(){if(!selected)return;setError('');setStatus('');const form=new FormData();form.append('model',selected);try{const r=await fetch(API+'/api/models/upload',{method:'POST',headers:{Authorization:`Bearer ${token}`},body:form});const d=await r.json();if(!r.ok)throw new Error(d.error||'Upload failed');setModelId(d.modelId);setStatus('Модель загружена и получила ID.');}catch(e){setError(e instanceof Error?e.message:'Upload failed');}}
+ return <div className="tool-overlay"><div className="tool-panel"><div className="tool-head"><h2>Model Lab</h2><button onClick={onClose}>Закрыть</button></div><p className="hint">Импорт локальных GLB/GLTF/ZIP моделей. Модель сохраняется на сервере, получает постоянный ID и доступна для привязки к профилю игрока.</p><input ref={file} type="file" accept=".glb,.gltf,.zip" onChange={e=>setSelected(e.target.files?.[0]||null)}/><p>{selected?.name||'Файл не выбран'}</p><button disabled={!selected} onClick={upload}>Импортировать модель</button>{status&&<p className="notice">{status} ID: {modelId}</p>}{error&&<p className="error">{error}</p>}</div></div>;
+}
