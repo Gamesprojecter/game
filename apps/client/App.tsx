@@ -17,14 +17,13 @@ export default function App(){
  return <SafeAreaView style={s.root}><View style={s.header}><View><Text style={s.kicker}>FLY WORLD</Text><Text style={s.welcome}>Привет, {user.nickname}</Text></View><Pressable onPress={logout}><Text style={s.link}>Выйти</Text></Pressable></View><ScrollView horizontal style={s.nav}>{sections.map(x=><Pressable key={x.key} onPress={()=>{setActive(x.key);setError('');}} style={[s.navItem,active===x.key&&s.navActive]}><Text style={s.navText}>{x.title}</Text></Pressable>)}</ScrollView><ScrollView contentContainerStyle={s.body}>{error?<Text style={s.error}>{error}</Text>:null}{active==='earth'?<EarthPanel/>:active==='contacts'?<ContactsPanel/>:active==='ai'?<AiPanel/>:active==='profile'?<ProfilePanel user={user} onSaved={setUser}/>:<SettingsPanel/>}</ScrollView></SafeAreaView>;
 }
 const WEB_URL=process.env.EXPO_PUBLIC_WEB_URL||'';
-const WEB_URL=process.env.EXPO_PUBLIC_WEB_URL||'';
 function EarthPanel(){
  const [token,setToken]=useState(''),[place,setPlace]=useState('Moscow'),[weather,setWeather]=useState<any>(null),[current,setCurrent]=useState<any>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  useEffect(()=>{getToken().then(t=>setToken(t||''));},[]);
  async function load(){
   setBusy(true);setError('');
   try{
-   const parts=place.trim().split(/[;,\\s]+/).map(Number);
+   const parts=place.trim().split(/[;,\s]+/).map(Number);
    const query=parts.length===2&&parts.every(Number.isFinite)&&Math.abs(parts[0])<=90&&Math.abs(parts[1])<=180?`lat=${parts[0]}&lon=${parts[1]}`:`q=${encodeURIComponent(place)}`;
    const [now,forecast]=await Promise.all([api<any>('/api/integrations/weather/current?'+query),api<any>('/api/integrations/weather?'+query)]);
    setCurrent(now);setWeather(forecast);
