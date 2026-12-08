@@ -81,7 +81,16 @@ router.post('/inspect', async (req, res) => {
     const result = await safeFetch(parsed.data.url);
     const contentType = String(result.headers['content-type'] || '');
     const metadata = contentType.includes('text/html') ? extractMetadata(result.body, result.url) : {};
-    res.json({ requestedUrl: parsed.data.url, finalUrl: result.url, status: result.status, contentType, server: String(result.headers.server || '').slice(0,120), poweredBy: String(result.headers['x-powered-by'] || '').slice(0,120), metadata });
+    const discovered = new Set();
+    for (const scriptUrl of (metadata.publicScripts || []).slice(0,12)) {
+      try {
+        const script = await safeFetch(scriptUrl);
+        const pattern = /(?:https?:\\/\\/[a-z0-9._-]+(?::\\d+)?\\/(?:api|graphql|v[0-9]+)[^\\s\"'<>]*)|(?:\\/(?:api|graphql|v[0-9]+)\\/[a-z0-9_./:{}-]*)/gi;
+        for (const match of script.body.matchAll(pattern)) { discovered.add(match[0].split('?')[0].slice(0,500)); if (discovered.size >= 100) break; }
+      } catch { /* Public script may be unavailable; continue with the next one. */ }
+      if (discovered.size >= 100) break;
+    }
+    res.json({ requestedUrl: parsed.data.url, finalUrl: result.url, status: result.status, contentType, server: String(result.headers.server || '').slice(0,120), poweredBy: String(result.headers['x-powered-by'] || '').slice(0,120), metadata: { ...metadata, discoveredEndpoints: [...discovered] } });
   } catch (e) {
     res.status(400).json({ error: e instanceof Error ? e.message : 'Website inspection failed' });
   }
