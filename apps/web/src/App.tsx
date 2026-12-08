@@ -24,7 +24,7 @@ export default function App(){
    v.imageryLayers.addImageryProvider(new UrlTemplateImageryProvider({url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',credit:'© OpenStreetMap contributors'}));
    try{v.terrainProvider=await createWorldTerrainAsync();}catch{setNotice('World Terrain недоступен: проверьте Cesium Ion token и доступ к terrain asset.');}
    try{v.scene.primitives.add(await createOsmBuildingsAsync());}catch{setNotice('3D buildings недоступны в текущем Cesium Ion аккаунте.');}
-   v.camera.flyTo({destination:Cartesian3.fromDegrees(position.current.lon,position.current.lat,position.current.height+18000),duration:0});
+   v.camera.flyTo({destination:Cartesian3.fromDegrees(position.current.lon,position.current.lat,position.current.height+18000),duration:0});setWeatherLayer(weather,map);
    const handler=new ScreenSpaceEventHandler(v.scene.canvas);
    handler.setInputAction((e:any)=>{const ray=v.camera.getPickRay(e.position);if(!ray)return;const hit=v.scene.globe.pick(ray,v.scene);if(!hit)return;const c=Cartographic.fromCartesian(hit);position.current.lat=CesiumMath.toDegrees(c.latitude);position.current.lon=CesiumMath.toDegrees(c.longitude);v.camera.flyTo({destination:Cartesian3.fromRadians(c.longitude,c.latitude,350),duration:1});},ScreenSpaceEventType.LEFT_CLICK);
    v.clock.onTick.addEventListener(()=>{const d=JulianDate.toDate(v.clock.currentTime);setClock(d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));const local=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);setDateTime(local);});
