@@ -12,11 +12,11 @@ const privateV4 = (ip) => {
   const n = ip.split('.').map(Number);
   if (n.length !== 4 || n.some(x => !Number.isInteger(x) || x < 0 || x > 255)) return true;
   const [a,b] = n;
-  return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || (a === 192 && b === 0) || (a === 198 && (b === 18 || b === 19));
+  return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || (a === 192 && b === 0) || (a === 198 && (b === 18 || b === 19)) || (a === 198 && b === 51 && n[2] === 100) || (a === 203 && b === 0 && n[2] === 113);
 };
 const privateV6 = (ip) => {
   const v = ip.toLowerCase().split('%')[0];
-  if (v === '::' || v === '::1' || v.startsWith('fc') || v.startsWith('fd') || /^fe[89ab]/.test(v) || v.startsWith('ff') || v.startsWith('::ffff:')) return true;
+  if (!/^[23]/.test(v) || v.startsWith('2001:db8:') || v.startsWith('2001:0:') || v.startsWith('2002:')) return true;
   return false;
 };
 function isPublicAddress(ip) {
