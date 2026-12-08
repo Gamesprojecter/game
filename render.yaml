@@ -2,7 +2,7 @@ services:
   - type: web
     name: fly-world-api
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: npm install
     startCommand: npm run start:api
     healthCheckPath: /health
