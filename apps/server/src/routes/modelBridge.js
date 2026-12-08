@@ -86,7 +86,7 @@ router.post('/import/chunks/:uploadId/complete',requireBridgeAuth,async(req,res)
   const modelId=crypto.randomUUID(),fileName=modelId+'.glb';
   await fs.promises.writeFile(path.join(modelRoot,fileName),glb,{flag:'wx'});
   try{
-   const asset=await ModelAsset.create({owner:req.auth.sub,modelId,originalName:String(meta.originalName||'Imported model').replace(/\\.zip$/i,'').slice(0,180),fileName,format:'glb',size:glb.length});
+   const asset=await ModelAsset.create({owner:req.auth.sub,modelId,originalName:String(meta.originalName||'Imported model').replace(/\.zip$/i,'').slice(0,180),fileName,format:'glb',size:glb.length});
    await removeTemp(dir);
    res.status(201).json({modelId,originalName:asset.originalName,format:asset.format,size:asset.size});
   }catch(e){await fs.promises.unlink(path.join(modelRoot,fileName)).catch(()=>{});throw e;}
