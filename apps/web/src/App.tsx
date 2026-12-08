@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Viewer, Cartesian3, Cartographic, Math as CesiumMath,
-  createWorldTerrainAsync, createOsmBuildingsAsync,
+  createWorldTerrainAsync, createOsmBuildingsAsync, CustomShader, LightingModel, UniformType,
   UrlTemplateImageryProvider, ScreenSpaceEventHandler,
   ScreenSpaceEventType, ClockRange, JulianDate,
   sampleTerrainMostDetailed, IonImageryProvider,
@@ -12,6 +12,48 @@ const API = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\
 const TOKEN_KEY = 'fly_world_token';
 const OSM_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const WEATHER_LAYERS = new Set(['clouds_new', 'precipitation_new', 'pressure_new', 'temp_new', 'wind_new']);
+
+function nightFactor(date: Date, longitude: number, latitude: number) {
+  const day = Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(date.getFullYear(), 0, 0)) / 86400000);
+  const declination = 23.44 * Math.PI / 180 * Math.sin((2 * Math.PI / 365) * (day - 81));
+  const solarHour = (date.getUTCHours() + date.getUTCMinutes() / 60 + longitude / 15 + 24) % 24;
+  const hourAngle = (solarHour - 12) * 15 * Math.PI / 180;
+  const lat = latitude * Math.PI / 180;
+  const elevation = Math.asin(Math.sin(lat) * Math.sin(declination) + Math.cos(lat) * Math.cos(declination) * Math.cos(hourAngle)) * 180 / Math.PI;
+  return 1 - Math.max(0, Math.min(1, (elevation + 5) / 12));
+}
+
+function createBuildingWindowShader() {
+  return new CustomShader({
+    lightingModel: LightingModel.PBR,
+    uniforms: { u_night: { type: UniformType.FLOAT, value: 0.0 } },
+    varyings: { v_buildingPosition: 'VEC3', v_buildingNormal: 'VEC3' } as any,
+    vertexShaderText: `
+      void vertexMain(VertexInput vsInput, inout czm_modelVertexOutput vsOutput) {
+        v_buildingPosition = vsOutput.positionMC;
+        v_buildingNormal = vsInput.attributes.normal;
+      }
+    `,
+    fragmentShaderText: `
+      void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
+        vec3 n = normalize(v_buildingNormal);
+        float wall = 1.0 - smoothstep(0.18, 0.48, abs(n.z));
+        vec2 facade = abs(n.x) > abs(n.y)
+          ? vec2(v_buildingPosition.y, v_buildingPosition.z)
+          : vec2(v_buildingPosition.x, v_buildingPosition.z);
+        vec2 cell = facade * vec2(0.82, 0.72);
+        vec2 local = fract(cell);
+        vec2 id = floor(cell);
+        float windowShape = step(0.12, local.x) * step(local.x, 0.84)
+                          * step(0.13, local.y) * step(local.y, 0.82);
+        float randomValue = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453);
+        float lit = step(0.38, randomValue);
+        float glow = wall * windowShape * lit * u_night;
+        material.emissive += vec3(1.0, 0.53, 0.19) * glow * 2.2;
+      }
+    `
+  });
+}
 type AuthUser = { id: string; nickname: string; profile?: { modelId?: string } };
 
 export default function App() {
@@ -21,7 +63,7 @@ export default function App() {
   const position = useRef({ lat: 55.7539, lon: 37.6208, height: 120, heading: 0 });
   const weatherLayerRef = useRef<any>(null);
   const layerRequestRef = useRef(0);
-  const opacityRef = useRef(0.65);
+  const opacityRef = useRef(0.65);\n  const buildingShaderRef = useRef<CustomShader | null>(null);
   const groundHeightRef = useRef(0);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [nickname, setNickname] = useState('');
@@ -62,7 +104,7 @@ export default function App() {
     if (!user || !globe.current || viewer.current) return;
     let alive = true;
     let frameId = 0;
-    let handler: ScreenSpaceEventHandler | null = null;
+    let handler: ScreenSpaceEventHandler | null = null;\n    let buildingShader: CustomShader | null = null;
     let keyDown: ((e: KeyboardEvent) => void) | null = null;
     let keyUp: ((e: KeyboardEvent) => void) | null = null;
     const keys = new Set<string>();
