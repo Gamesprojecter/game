@@ -11,6 +11,8 @@ const patchSchema = z.object({
   bannerUrl: optionalUrl,
   background: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
   modelId: z.union([z.string().uuid(), z.literal('')]).optional(),
+  frame: z.enum(['none','cyan','gold','violet']).optional(),
+  effect: z.enum(['none','glow','sparkle']).optional(),
 }).strict();
 router.get('/me', requireAuth, async (req,res,next) => {
   try {
