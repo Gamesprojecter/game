@@ -46,3 +46,5 @@ services:
         value: https://fly-world-api.onrender.com
       - key: VITE_CESIUM_ION_TOKEN
         sync: false
+      - key: VITE_OPENWEATHER_API_KEY
+        sync: false
