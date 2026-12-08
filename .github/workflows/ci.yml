@@ -16,3 +16,4 @@ jobs:
       - run: npm install
       - run: npm run build --workspace apps/web
       - run: npm test --workspace apps/server
+      - run: npx tsc --noEmit -p apps/client/tsconfig.json
