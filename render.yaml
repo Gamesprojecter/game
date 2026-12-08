@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: fly-world-api
+    runtime: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm run start:api
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_ORIGIN
+        value: https://fly-world-web.onrender.com
+
+  - type: web
+    name: fly-world-web
+    runtime: static
+    buildCommand: npm install && npm run build --workspace apps/web
+    staticPublishPath: apps/web/dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://fly-world-api.onrender.com
+      - key: VITE_CESIUM_ION_TOKEN
+        sync: false
