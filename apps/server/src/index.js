@@ -24,7 +24,7 @@ app.use(cors({origin(origin,cb){if(!origin||origins.includes(origin)||origin.sta
 app.use(express.json({limit:'1mb'}));
 app.use('/api/auth',rateLimit({windowMs:15*60*1000,limit:30,standardHeaders:'draft-7',legacyHeaders:false}));
 app.use('/api/integrations/weather/tiles',rateLimit({windowMs:60*1000,limit:1200,standardHeaders:'draft-7',legacyHeaders:false}));
-app.use('/api/models/import/chunks',rateLimit({windowMs:5*60*1000,limit:300,standardHeaders:'draft-7',legacyHeaders:false}));
+app.use('/api/models/import/chunks',rateLimit({windowMs:10*60*1000,limit:500,standardHeaders:'draft-7',legacyHeaders:false}));
 app.use('/api',rateLimit({windowMs:60*1000,limit:180,standardHeaders:'draft-7',legacyHeaders:false,skip:req=>req.path.startsWith('/integrations/weather/tiles/')||req.path.startsWith('/models/import/chunks/')}));
 app.get('/health',(_req,res)=>{const ready=mongoose.connection.readyState===1;res.status(ready?200:503).json({ok:ready,service:'fly-world-api',database:ready?'connected':'disconnected'});});
 app.use('/api/auth',authRoutes);app.use('/api/profile',profileRoutes);app.use('/api/friends',friendRoutes);app.use('/api/messages',messageRoutes);app.use('/api/integrations',integrationRoutes);app.use('/api/settings',settingsRoutes);app.use('/api/explorer',explorerRoutes);app.use('/api/models',modelBridgeRoutes);app.use('/api/models',modelRoutes);app.use('/api/calls',callRoutes);app.use('/api/media',mediaRoutes);
