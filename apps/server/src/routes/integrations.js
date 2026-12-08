@@ -4,10 +4,10 @@ import { z } from 'zod';
 import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
-router.use(requireAuth);
 const audioUpload = multer({ storage:multer.memoryStorage(), limits:{ fileSize:20*1024*1024, files:1 } });
 const tileLayers = new Set(['clouds_new','precipitation_new','pressure_new','temp_new','wind_new']);
 
+router.use(requireAuth);
 router.get('/weather', async (req,res) => {
   const parsed=z.object({lat:z.coerce.number().min(-90).max(90).optional(),lon:z.coerce.number().min(-180).max(180).optional(),q:z.string().trim().min(2).max(120).optional()}).refine(v=>(v.lat!==undefined&&v.lon!==undefined)||!!v.q).safeParse(req.query);
   if(!parsed.success)return res.status(400).json({error:'Provide a place name or latitude and longitude'});
