@@ -6,7 +6,7 @@ export function requireAuth(req, res, next) {
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
   if (!token) return res.status(401).json({ error: 'Authentication required' });
   try {
-    req.auth = jwt.verify(token, config.jwtSecret || 'development-only-change-me');
+    req.auth = jwt.verify(token, config.jwtSecret);
     return next();
   } catch {
     return res.status(401).json({ error: 'Invalid or expired session' });
