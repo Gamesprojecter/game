@@ -7,7 +7,7 @@ import { config } from '../config.js';
 
 const router = Router();
 const credentials = z.object({ nickname: z.string().trim().min(3).max(24).regex(/^[\p{L}\p{N}_-]+$/u), password: z.string().min(8).max(128) });
-const secret = () => config.jwtSecret || 'development-only-change-me';
+const secret = () => config.jwtSecret;
 const issueToken = (user) => jwt.sign({ sub: user.id, nickname: user.nickname }, secret(), { expiresIn: '7d' });
 
 router.post('/register', async (req, res, next) => {
