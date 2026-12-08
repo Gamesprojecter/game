@@ -70,7 +70,7 @@ function extractMetadata(html, finalUrl) {
   const links = [...html.matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)].slice(0,100).map(m => {
     try { const url = new URL(m[1], finalUrl); return { text: m[2].replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,120), url: url.toString() }; } catch { return null; }
   }).filter(Boolean).filter(x => ['http:','https:'].includes(new URL(x.url).protocol));
-  const scripts = [...html.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)].slice(0,40).map(m => { try { return new URL(m[1], finalUrl).toString(); } catch { return null; } }).filter(Boolean);
+  const scripts = [...html.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)].slice(0,40).map(m => { try { return new URL(m[1], finalUrl).toString(); } catch { return null; } }).filter(Boolean).filter(s => ['http:','https:'].includes(new URL(s).protocol));
   return { title, description, links, publicScripts: scripts };
 }
 
