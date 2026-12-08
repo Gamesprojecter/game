@@ -18,6 +18,7 @@ export function attachRealtime(httpServer) {
    online.set(socket.userId,player);
    socket.emit('presence:list',[...online.values()]);
    socket.broadcast.emit('presence:joined',player);
+   socket.on('player:refresh',async()=>{try{const fresh=await User.findById(socket.userId).select('nickname profile.avatarUrl profile.modelId').lean();const current=online.get(socket.userId);if(!fresh||!current||current.socketId!==socket.id)return;current.nickname=fresh.nickname;current.avatarUrl=fresh.profile?.avatarUrl||'';current.modelId=fresh.profile?.modelId||'';io.emit('player:updated',current);}catch{}});
    socket.on('player:move',position=>{
     if(!position||!Number.isFinite(position.lat)||!Number.isFinite(position.lon)||!Number.isFinite(position.height))return;
     if(position.lat < -90||position.lat>90||position.lon < -180||position.lon>180||position.height<0||position.height>100000)return;
