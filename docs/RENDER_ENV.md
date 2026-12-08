@@ -55,3 +55,7 @@ Copy `apps/server/.env.example` to `apps/server/.env`, set a local MongoDB URI a
 - TURN: STUN alone does not guarantee calls across restrictive NATs. For reliable calls, configure a TURN provider that supports the shared-secret REST credential scheme used by this server.
 
 A successful Render deploy does not prove external provider credentials, billing, asset permissions, or device permissions are valid. Test each integration after configuring it.
+
+## Model Lab Bridge
+
+The RenderHub bridge uses a 30-minute purpose-scoped token minted from an authenticated Fly World session. It requires no RenderHub password or cookie secret in Render. Install the unpacked Chrome extension from `tools/model-lab-bridge/extension` after deploying the API and web app. For a custom Render domain, update the extension host permissions and API URL constants, then reload it. The bridge only transfers archives the user can already download and currently imports archives containing a GLB 2.0 entry.
