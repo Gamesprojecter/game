@@ -1,3 +1,4 @@
+// Fly World browser client
 import { useEffect, useRef, useState } from 'react';
 import {
   Viewer, Cartesian3, Cartographic, Math as CesiumMath,
