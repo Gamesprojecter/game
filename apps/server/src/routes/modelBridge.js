@@ -17,8 +17,8 @@ fs.mkdirSync(tempRoot,{recursive:true});
 const CHUNK_SIZE=512*1024,MAX_CHUNKS=200,MAX_MODEL=100*1024*1024;
 
 router.post('/bridge-token',requireAuth,(req,res)=>{
- const token=jwt.sign({sub:req.auth.sub,purpose:'model-bridge-upload'},config.jwtSecret,{expiresIn:'15m'});
- res.set('Cache-Control','no-store').json({token,expiresIn:900});
+ const token=jwt.sign({sub:req.auth.sub,purpose:'model-bridge-upload'},config.jwtSecret,{expiresIn:'30m'});
+ res.set('Cache-Control','no-store').json({token,expiresIn:1800});
 });
 
 function readGlbFromZip(zipPath){
