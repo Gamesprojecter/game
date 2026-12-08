@@ -6,6 +6,10 @@ services:
     buildCommand: npm install
     startCommand: npm run start:api
     healthCheckPath: /health
+    disk:
+      name: fly-world-models
+      mountPath: /var/data
+      sizeGB: 10
     envVars:
       - key: NODE_ENV
         value: production
