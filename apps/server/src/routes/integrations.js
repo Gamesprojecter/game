@@ -15,7 +15,7 @@ router.get('/weather', async (req,res) => {
   try{const r=await fetch(`https://api.openweathermap.org/data/2.5/forecast?${query}&appid=${process.env.OPENWEATHER_API_KEY}&units=metric`,{signal:AbortSignal.timeout(12000)});const data=await r.json();if(!r.ok)return res.status(r.status).json({error:data.message||'Weather provider error'});res.json(data);}catch{res.status(502).json({error:'Weather provider is temporarily unavailable'});}
 });
 router.get('/weather/tiles/:layer/:z/:x/:y',async(req,res)=>{
- const p=z.object({layer:z.enum(['clouds_new','precipitation_new','pressure_new','temp_new','wind_new']),z:z.coerce.number().int().min(0).max(18),x:z.coerce.number().int().min(0).max(262143),y:z.coerce.number().int().min(0).max(262143)}).safeParse({...req.params,y:String(req.params.y||'').replace(/\\.png$/i,'')});
+ const p=z.object({layer:z.enum(['clouds_new','precipitation_new','pressure_new','temp_new','wind_new']),z:z.coerce.number().int().min(0).max(18),x:z.coerce.number().int().min(0).max(262143),y:z.coerce.number().int().min(0).max(262143)}).safeParse({...req.params,y:String(req.params.y||'').replace(/\.png$/i,'')});
  if(!p.success||!tileLayers.has(req.params.layer))return res.status(400).end();
  if(!process.env.OPENWEATHER_API_KEY)return res.status(503).json({error:'Weather maps are not configured'});
  try{const {layer,z:zoom,x,y}=p.data;const r=await fetch(`https://tile.openweathermap.org/map/${layer}/${zoom}/${x}/${y}.png?appid=${encodeURIComponent(process.env.OPENWEATHER_API_KEY)}`,{signal:AbortSignal.timeout(8000)});if(!r.ok)return res.status(r.status).end();res.set('Content-Type','image/png').set('Cache-Control','public,max-age=300').send(Buffer.from(await r.arrayBuffer()));}catch{res.status(502).end();}
