@@ -13,6 +13,7 @@ import integrationRoutes from './routes/integrations.js';
 import settingsRoutes from './routes/settings.js';
 import { attachRealtime } from './realtime.js';
 import explorerRoutes from './routes/explorer.js';
+import modelRoutes from './routes/models.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -29,6 +30,7 @@ app.use('/api/messages', messageRoutes);
 app.use('/api/integrations', integrationRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/explorer', explorerRoutes);
+app.use('/api/models', modelRoutes);
 app.use((err, _req, res, _next) => {
   console.error(err);
   if (err?.code === 11000) return res.status(409).json({ error: 'Nickname is already taken' });
