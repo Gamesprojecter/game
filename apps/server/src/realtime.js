@@ -21,7 +21,7 @@ export function attachRealtime(httpServer) {
    socket.on('player:move',position=>{
     if(!position||!Number.isFinite(position.lat)||!Number.isFinite(position.lon)||!Number.isFinite(position.height))return;
     if(position.lat < -90||position.lat>90||position.lon < -180||position.lon>180||position.height<0||position.height>100000)return;
-    const current=online.get(socket.userId);if(!current)return;
+    const current=online.get(socket.userId);if(!current||current.socketId!==socket.id)return;
     current.position={lat:position.lat,lon:position.lon,height:position.height,heading:Number(position.heading)||0};
     socket.broadcast.emit('player:moved',current);
    });
@@ -40,9 +40,7 @@ export function attachRealtime(httpServer) {
    });
    socket.on('disconnect',()=>{
     const current=online.get(socket.userId);
-    if(current?.socketId===socket.id)online.delete(socket.userId);
-    io.emit('presence:list',[...online.values()]);
-    socket.broadcast.emit('presence:left',{id:socket.userId});
+    if(current?.socketId===socket.id){online.delete(socket.userId);io.emit('presence:list',[...online.values()]);socket.broadcast.emit('presence:left',{id:socket.userId});}
    });
   }catch{socket.disconnect(true);}
  });
