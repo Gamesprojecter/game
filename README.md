@@ -11,7 +11,7 @@ Fly World is a multiplayer 3D Earth exploration game with a React Native / Expo 
 - **AI:** Groq chat, Whisper transcription from mobile voice recordings, Cloudflare Workers AI image generation.
 - **Weather:** OpenWeather 5-day forecast and server-side map tile proxy.
 - **Profile:** MongoDB-backed profile, avatar and GIF banner upload, background color and player model assignment.
-- **Model Lab:** owned GLB 2.0 upload, direct public HTTPS GLB import, persistent file storage, preview, delete and short-lived signed URLs for assigned multiplayer models.
+- **Model Lab:** owned GLB 2.0 upload, direct public HTTPS GLB import, persistent file storage, preview, delete, short-lived signed URLs for assigned multiplayer models, and an authorized RenderHub browser-session bridge that transfers GLB-containing ZIP downloads in chunks.
 - **Website Endpoint Explorer:** passive public-page metadata and public JavaScript endpoint pattern discovery with DNS/IP validation, pinned requests, redirect checks and response limits.
 - **Operations:** Render Blueprint, EAS build profiles and GitHub Actions verification.
 
@@ -21,6 +21,7 @@ Fly World is a multiplayer 3D Earth exploration game with a React Native / Expo 
 - `apps/web` — React/Vite/Cesium game client.
 - `apps/client` — Expo mobile shell; the Earth screen embeds the web world through WebView.
 - `tools/model-lab` — Model Lab integration notes.
+- `tools/model-lab-bridge/extension` — Chrome MV3 bridge for authorized RenderHub downloads.
 - `tools/endpoint-explorer` — Endpoint Explorer integration notes.
 - `docs/RENDER_ENV.md` — Render and EAS environment setup.
 - `render.yaml` — Render services and persistent disk.
