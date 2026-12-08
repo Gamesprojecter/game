@@ -5,7 +5,7 @@ import { ModelAsset } from '../models/ModelAsset.js';
 import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
-const optionalUrl = z.union([z.string().url().max(2048), z.literal('')]).optional();
+const optionalUrl = z.union([z.string().url().max(2048), z.string().regex(/^\\/api\\/media\\/[0-9a-f-]{36}$/), z.literal('')]).optional();
 const patchSchema = z.object({
   avatarUrl: optionalUrl,
   bannerUrl: optionalUrl,
