@@ -13,6 +13,7 @@ jobs:
         with:
           node-version: 20
       - run: npm install
+      - run: find apps/server/src tools/model-lab-bridge/extension -name '*.js' -print0 | xargs -0 -n1 node --check
       - run: npm run build --workspace apps/web
       - run: npm test --workspace apps/server
       - run: npx tsc --noEmit -p apps/client/tsconfig.json
