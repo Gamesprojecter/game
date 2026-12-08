@@ -63,7 +63,8 @@ export default function App() {
   const position = useRef({ lat: 55.7539, lon: 37.6208, height: 120, heading: 0 });
   const weatherLayerRef = useRef<any>(null);
   const layerRequestRef = useRef(0);
-  const opacityRef = useRef(0.65);\n  const buildingShaderRef = useRef<CustomShader | null>(null);
+  const opacityRef = useRef(0.65);
+  const buildingShaderRef = useRef<CustomShader | null>(null);
   const groundHeightRef = useRef(0);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [nickname, setNickname] = useState('');
@@ -104,7 +105,8 @@ export default function App() {
     if (!user || !globe.current || viewer.current) return;
     let alive = true;
     let frameId = 0;
-    let handler: ScreenSpaceEventHandler | null = null;\n    let buildingShader: CustomShader | null = null;
+    let handler: ScreenSpaceEventHandler | null = null;
+    let buildingShader: CustomShader | null = null;
     let keyDown: ((e: KeyboardEvent) => void) | null = null;
     let keyUp: ((e: KeyboardEvent) => void) | null = null;
     const keys = new Set<string>();
