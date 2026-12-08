@@ -50,12 +50,14 @@ function readGlbFromZip(zipPath){
  });
 }
 async function removeTemp(dir){await fs.promises.rm(dir,{recursive:true,force:true}).catch(()=>{});}
+async function cleanupExpired(){try{for(const name of await fs.promises.readdir(tempRoot)){const dir=path.join(tempRoot,name);try{const meta=JSON.parse(await fs.promises.readFile(path.join(dir,'meta.json'),'utf8'));if(Date.now()-(meta.createdAt||0)>24*60*60*1000)await removeTemp(dir);}catch{const stat=await fs.promises.stat(dir).catch(()=>null);if(stat&&Date.now()-stat.mtimeMs>24*60*60*1000)await removeTemp(dir);}}}catch{}}
 
 router.post('/import/chunks/:uploadId/:index/:total',requireBridgeAuth,express.raw({type:'application/octet-stream',limit:'512kb'}),async(req,res)=>{
  const id=zUuid(req.params.uploadId),index=Number(req.params.index),total=Number(req.params.total);
  if(!id||!Number.isInteger(index)||!Number.isInteger(total)||total<1||total>MAX_CHUNKS||index<0||index>=total||!Buffer.isBuffer(req.body)||req.body.length<1||req.body.length>CHUNK_SIZE)return res.status(400).json({error:'Invalid model archive chunk'});
  const dir=path.join(tempRoot,id),metaPath=path.join(dir,'meta.json');
  try{
+  await cleanupExpired();
   await fs.promises.mkdir(dir,{recursive:true});
   let meta;
   try{meta=JSON.parse(await fs.promises.readFile(metaPath,'utf8'));}catch{
