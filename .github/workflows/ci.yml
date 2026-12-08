@@ -1,0 +1,18 @@
+name: Fly World CI
+on:
+  push:
+    branches: [main, feature/fly-world-complete-modules]
+  pull_request:
+    branches: [main]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm install
+      - run: npm run build --workspace apps/web
+      - run: npm test --workspace apps/server
