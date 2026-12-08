@@ -1,40 +1,405 @@
 import { useEffect, useRef, useState } from 'react';
-import { Viewer, Cartesian3, Cartographic, Math as CesiumMath, createWorldTerrainAsync, createOsmBuildingsAsync, UrlTemplateImageryProvider, ImageryLayer, ScreenSpaceEventHandler, ScreenSpaceEventType, ClockRange, JulianDate } from 'cesium';
+import {
+  Viewer, Cartesian3, Cartographic, Math as CesiumMath,
+  createWorldTerrainAsync, createOsmBuildingsAsync,
+  UrlTemplateImageryProvider, ScreenSpaceEventHandler,
+  ScreenSpaceEventType, ClockRange, JulianDate,
+  sampleTerrainMostDetailed, IonImageryProvider,
+} from 'cesium';
 import { io, Socket } from 'socket.io-client';
 
 const API = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/$/, '');
 const TOKEN_KEY = 'fly_world_token';
-type AuthUser = {id:string;nickname:string;profile?:{modelId?:string}};
-export default function App(){
- const globe=useRef<HTMLDivElement>(null), viewer=useRef<Viewer|null>(null), socket=useRef<Socket|null>(null), position=useRef({lat:55.7539,lon:37.6208,height:120,heading:0});
- const [user,setUser]=useState<AuthUser|null>(null),[nickname,setNickname]=useState(''),[password,setPassword]=useState(''),[register,setRegister]=useState(false),[error,setError]=useState(''),[token,setToken]=useState(localStorage.getItem(TOKEN_KEY)||''),[weather,setWeather]=useState('none'),[opacity,setOpacity]=useState(.65),[map,setMap]=useState('ion'),[clock,setClock]=useState('12:00'),[search,setSearch]=useState(''),[chat,setChat]=useState(''),[chatLog,setChatLog]=useState<string[]>([]),[online,setOnline]=useState<any[]>([]),[speed,setSpeed]=useState(80),[notice,setNotice]=useState('');
- async function request<T>(path:string,init:RequestInit={}):Promise<T>{const h=new Headers(init.headers||{});if(init.body)h.set('Content-Type','application/json');if(token)h.set('Authorization',`Bearer ${token}`);const r=await fetch(API+path,{...init,headers:h});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||`HTTP ${r.status}`);return d;}
- useEffect(()=>{if(!token)return;request<AuthUser>('/api/profile/me').then(setUser).catch(()=>{localStorage.removeItem(TOKEN_KEY);setToken('');});},[token]);
- useEffect(()=>{
-  if(!user||!globe.current||viewer.current)return;
-  let alive=true;
-  (async()=>{try{
-   const v=new Viewer(globe.current!,{animation:false,timeline:false,baseLayerPicker:false,geocoder:false,homeButton:true,sceneModePicker:true,navigationHelpButton:true,fullscreenButton:true,infoBox:false,selectionIndicator:false,shouldAnimate:true});
-   viewer.current=v;v.scene.globe.enableLighting=true;v.clock.clockRange=ClockRange.UNBOUNDED;
-   const ionToken=import.meta.env.VITE_CESIUM_ION_TOKEN;if(ionToken){(await import('cesium')).Ion.defaultAccessToken=ionToken;}
-   try{v.terrainProvider=await createWorldTerrainAsync();}catch{setNotice('World Terrain недоступен: проверьте Cesium Ion token и доступ к terrain asset.');}
-   try{v.scene.primitives.add(await createOsmBuildingsAsync());}catch{setNotice('3D buildings недоступны в текущем Cesium Ion аккаунте.');}
-   v.camera.flyTo({destination:Cartesian3.fromDegrees(position.current.lon,position.current.lat,position.current.height+18000),duration:0});
-   const handler=new ScreenSpaceEventHandler(v.scene.canvas);
-   handler.setInputAction((e:any)=>{const ray=v.camera.getPickRay(e.position);if(!ray)return;const hit=v.scene.globe.pick(ray,v.scene);if(!hit)return;const c=Cartographic.fromCartesian(hit);position.current.lat=CesiumMath.toDegrees(c.latitude);position.current.lon=CesiumMath.toDegrees(c.longitude);v.camera.flyTo({destination:Cartesian3.fromRadians(c.longitude,c.latitude,350),duration:1});},ScreenSpaceEventType.LEFT_CLICK);
-   v.clock.onTick.addEventListener(()=>{const d=v.clock.currentTime;setClock(JulianDate.toDate(d).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));});
-   const keys=new Set<string>();const down=(e:KeyboardEvent)=>{keys.add(e.key.toLowerCase());};const up=(e:KeyboardEvent)=>keys.delete(e.key.toLowerCase());window.addEventListener('keydown',down);window.addEventListener('keyup',up);
-   let last=performance.now();const move=()=>{if(!alive)return;const now=performance.now(),dt=Math.min((now-last)/1000,.05);last=now;let moved=false;const p=position.current;const step=speed*dt/111320;if(keys.has('w')||keys.has('arrowup')){p.lat+=step;moved=true;}if(keys.has('s')||keys.has('arrowdown')){p.lat-=step;moved=true;}if(keys.has('a')||keys.has('arrowleft')){p.lon-=step/Math.max(.1,Math.cos(p.lat*Math.PI/180));moved=true;}if(keys.has('d')||keys.has('arrowright')){p.lon+=step/Math.max(.1,Math.cos(p.lat*Math.PI/180));moved=true;}if(keys.has(' ')){p.height+=speed*dt*2;moved=true;}if(keys.has('shift')){p.height=Math.max(2,p.height-speed*dt*2);moved=true;}if(moved){p.lat=Math.max(-89.9,Math.min(89.9,p.lat));p.lon=((p.lon+180)%360+360)%360-180;p.height=Math.max(2,p.height);v.camera.setView({destination:Cartesian3.fromDegrees(p.lon,p.lat,p.height+4),orientation:{heading:v.camera.heading,pitch:-.25,roll:0}});socket.current?.emit('player:move',p);}requestAnimationFrame(move);};requestAnimationFrame(move);
-   return ()=>{window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);handler.destroy();};
-  }catch(e){setError(e instanceof Error?e.message:'Cesium initialization failed');}})();
-  return ()=>{alive=false;socket.current?.disconnect();viewer.current?.destroy();viewer.current=null;};
- },[user]);
- useEffect(()=>{if(!user||socket.current)return;const s=io(API,{auth:{token}});socket.current=s;s.on('connect_error',e=>setError('Realtime: '+e.message));s.on('presence:list',setOnline);s.on('chat:message',(m:any)=>setChatLog(v=>[...v,`${m.nickname}: ${m.body}`]));s.on('player:moved',(p:any)=>setOnline(v=>{const rest=v.filter(x=>x.id!==p.id);return [...rest,p];}));return()=>{s.disconnect();socket.current=null;};},[user,token]);
- async function auth(){setError('');try{const r=await request<{token:string;user:AuthUser}>(`/api/auth/${register?'register':'login'}`,{method:'POST',body:JSON.stringify({nickname,password})});localStorage.setItem(TOKEN_KEY,r.token);setToken(r.token);setUser(r.user);}catch(e){setError(e instanceof Error?e.message:'Authentication failed');}}
- async function find(){try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(search)}`);const a=await r.json();if(!a[0])throw new Error('Место не найдено');const lat=Number(a[0].lat),lon=Number(a[0].lon);position.current.lat=lat;position.current.lon=lon;viewer.current?.camera.flyTo({destination:Cartesian3.fromDegrees(lon,lat,1500)});}catch(e){setError(e instanceof Error?e.message:'Search failed');}}
- async function setWeatherLayer(layer:string){setWeather(layer);const v=viewer.current;if(!v)return;v.imageryLayers.removeAll();if(map==='ion'&&import.meta.env.VITE_CESIUM_ION_TOKEN){try{const {IonImageryProvider}=await import('cesium');const provider=await IonImageryProvider.fromAssetId(2);v.imageryLayers.addImageryProvider(provider);}catch{}}else if(map==='osm'){v.imageryLayers.addImageryProvider(new UrlTemplateImageryProvider({url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',credit:'© OpenStreetMap contributors'}));}
-  if(layer!=='none'){const key=import.meta.env.VITE_OPENWEATHER_API_KEY;if(!key){setNotice('Для погодной карты добавьте VITE_OPENWEATHER_API_KEY в web build env.');return;}const provider=new UrlTemplateImageryProvider({url:`https://tile.openweathermap.org/map/${layer}/{z}/{x}/{y}.png?appid=${key}`});const l=v.imageryLayers.addImageryProvider(provider);l.alpha=opacity;}}
- function sendChat(){if(!chat.trim())return;socket.current?.emit('chat:send',{body:chat});setChat('');}
- if(!user)return <main className="auth"><div className="authbox"><div className="eyebrow">ONLINE WORLD</div><h1>Fly World</h1><input placeholder="Никнейм" value={nickname} onChange={e=>setNickname(e.target.value)}/><input placeholder="Пароль" type="password" value={password} onChange={e=>setPassword(e.target.value)}/><button onClick={auth}>{register?'Создать аккаунт':'Войти'}</button><a onClick={()=>setRegister(!register)}>{register?'Уже есть аккаунт?':'Регистрация'}</a>{error&&<p className="error">{error}</p>}</div></main>;
- return <main className="game"><div ref={globe} className="globe"/><header><div><b>FLY WORLD</b><small>Игрок: {user.nickname} · Онлайн: {online.length}</small></div><button onClick={()=>{localStorage.removeItem(TOKEN_KEY);setUser(null);setToken('');}}>Выйти</button></header><aside className="toolbar"><input value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>e.key==='Enter'&&find()} placeholder="Найти место или координаты"/><button onClick={find}>Найти</button><label>Карта<select value={map} onChange={e=>{setMap(e.target.value);setWeatherLayer(weather);}}><option value="ion">Cesium Ion</option><option value="osm">OpenStreetMap</option></select></label><label>Погода<select value={weather} onChange={e=>setWeatherLayer(e.target.value)}><option value="none">Нет</option><option value="clouds_new">Облака</option><option value="precipitation_new">Осадки</option><option value="pressure_new">Давление</option><option value="temp_new">Температура</option><option value="wind_new">Ветер</option></select></label><label>Прозрачность<input type="range" min="0" max="1" step=".05" value={opacity} onChange={e=>{setOpacity(Number(e.target.value));const layers=viewer.current?.imageryLayers;if(layers&&layers.length>1)layers.get(layers.length-1).alpha=Number(e.target.value);}}/></label><label>Скорость<input type="range" min="5" max="300" value={speed} onChange={e=>setSpeed(Number(e.target.value))}/></label><div className="hint">WASD / стрелки — движение · Space / Shift — вверх / вниз · клик по Земле — переместиться</div><b>Местное время: {clock}</b>{notice&&<small>{notice}</small>}{error&&<small className="error">{error}</small>}</aside><section className="chatbox"><div className="chatlog">{chatLog.slice(-6).map((x,i)=><p key={i}>{x}</p>)}</div><div><input value={chat} onChange={e=>setChat(e.target.value)} onKeyDown={e=>e.key==='Enter'&&sendChat()} placeholder="Сообщение всем игрокам"/><button onClick={sendChat}>➤</button></div></section></main>;
+const OSM_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const WEATHER_LAYERS = new Set(['clouds_new', 'precipitation_new', 'pressure_new', 'temp_new', 'wind_new']);
+type AuthUser = { id: string; nickname: string; profile?: { modelId?: string } };
+
+export default function App() {
+  const globe = useRef<HTMLDivElement>(null);
+  const viewer = useRef<Viewer | null>(null);
+  const socket = useRef<Socket | null>(null);
+  const position = useRef({ lat: 55.7539, lon: 37.6208, height: 120, heading: 0 });
+  const weatherLayerRef = useRef<any>(null);
+  const layerRequestRef = useRef(0);
+  const opacityRef = useRef(0.65);
+  const groundHeightRef = useRef(0);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [nickname, setNickname] = useState('');
+  const [password, setPassword] = useState('');
+  const [register, setRegister] = useState(false);
+  const [error, setError] = useState('');
+  const [token, setToken] = useState(localStorage.getItem(TOKEN_KEY) || '');
+  const [weather, setWeather] = useState('none');
+  const [opacity, setOpacity] = useState(0.65);
+  const [map, setMap] = useState('ion');
+  const [clock, setClock] = useState('12:00');
+  const [search, setSearch] = useState('');
+  const [chat, setChat] = useState('');
+  const [chatLog, setChatLog] = useState<string[]>([]);
+  const [online, setOnline] = useState<any[]>([]);
+  const [speed, setSpeed] = useState(80);
+  const [notice, setNotice] = useState('');
+
+  async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+    const h = new Headers(init.headers || {});
+    if (init.body) h.set('Content-Type', 'application/json');
+    if (token) h.set('Authorization', `Bearer ${token}`);
+    const r = await fetch(API + path, { ...init, headers: h });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
+    return d;
+  }
+
+  useEffect(() => {
+    if (!token) return;
+    request<AuthUser>('/api/profile/me').then(setUser).catch(() => {
+      localStorage.removeItem(TOKEN_KEY);
+      setToken('');
+    });
+  }, [token]);
+
+  useEffect(() => {
+    if (!user || !globe.current || viewer.current) return;
+    let alive = true;
+    let frameId = 0;
+    let handler: ScreenSpaceEventHandler | null = null;
+    let keyDown: ((e: KeyboardEvent) => void) | null = null;
+    let keyUp: ((e: KeyboardEvent) => void) | null = null;
+    const keys = new Set<string>();
+
+    const sampleGround = async (v: Viewer, lat: number, lon: number) => {
+      const sampled = await sampleTerrainMostDetailed(
+        v.terrainProvider,
+        [Cartographic.fromDegrees(lon, lat)],
+      );
+      const height = sampled[0]?.height;
+      return Number.isFinite(height) ? height as number : 0;
+    };
+
+    (async () => {
+      try {
+        const v = new Viewer(globe.current!, {
+          animation: false, timeline: false, baseLayerPicker: false,
+          geocoder: false, homeButton: true, sceneModePicker: true,
+          navigationHelpButton: true, fullscreenButton: true,
+          infoBox: false, selectionIndicator: false, shouldAnimate: true,
+        });
+        if (!alive) { v.destroy(); return; }
+        viewer.current = v;
+        v.scene.globe.enableLighting = true;
+        v.scene.globe.showWaterEffect = true;
+        v.scene.globe.depthTestAgainstTerrain = true;
+        v.clock.clockRange = ClockRange.UNBOUNDED;
+
+        const ionToken = import.meta.env.VITE_CESIUM_ION_TOKEN;
+        if (ionToken) {
+          const { Ion } = await import('cesium');
+          Ion.defaultAccessToken = ionToken;
+          try {
+            v.terrainProvider = await createWorldTerrainAsync({
+              requestWaterMask: true,
+              requestVertexNormals: true,
+            });
+            v.scene.globe.showWaterEffect = true;
+            setNotice('Реальный рельеф, нормали и маска воды загружены.');
+          } catch (terrainError) {
+            console.error('Cesium World Terrain:', terrainError);
+            setNotice('World Terrain не загрузился. Проверьте Cesium Ion token и доступ к World Terrain.');
+          }
+          try {
+            v.scene.primitives.add(await createOsmBuildingsAsync());
+          } catch (buildingError) {
+            console.warn('OSM buildings unavailable:', buildingError);
+            setNotice('3D-здания недоступны; проверьте доступ Cesium Ion.');
+          }
+        } else {
+          setNotice('Добавьте VITE_CESIUM_ION_TOKEN в Render Static Site Environment.');
+        }
+
+        // Spawn with the player's eye 1.7 m above the sampled ground.
+        try {
+          const initialGround = await sampleGround(v, position.current.lat, position.current.lon);
+          groundHeightRef.current = initialGround;
+          position.current.height = initialGround + 1.7;
+        } catch (terrainError) {
+          console.warn('Initial terrain sample failed:', terrainError);
+          position.current.height = 3;
+        }
+
+        v.camera.flyTo({
+          destination: Cartesian3.fromDegrees(position.current.lon, position.current.lat, position.current.height),
+          orientation: { heading: 0, pitch: -0.12, roll: 0 },
+          duration: 0,
+        });
+
+        handler = new ScreenSpaceEventHandler(v.scene.canvas);
+        handler.setInputAction(async (event: any) => {
+          const ray = v.camera.getPickRay(event.position);
+          if (!ray) return;
+          const hit = v.scene.globe.pick(ray, v.scene);
+          if (!hit) return;
+          const c = Cartographic.fromCartesian(hit);
+          const lat = CesiumMath.toDegrees(c.latitude);
+          const lon = CesiumMath.toDegrees(c.longitude);
+          setNotice('Загружаю точную высоту рельефа и перемещаю персонажа…');
+          try {
+            const ground = await sampleGround(v, lat, lon);
+            if (!alive) return;
+            groundHeightRef.current = ground;
+            position.current.lat = lat;
+            position.current.lon = lon;
+            position.current.height = ground + 1.7;
+            position.current.heading = v.camera.heading;
+            v.camera.flyTo({
+              destination: Cartesian3.fromDegrees(lon, lat, ground + 1.7),
+              orientation: { heading: v.camera.heading, pitch: -0.12, roll: 0 },
+              duration: 1.2,
+            });
+            setNotice(`Персонаж перемещён. Высота поверхности: ${ground.toFixed(1)} м; камера от первого лица.`);
+          } catch (terrainError) {
+            console.error('Terrain point sample failed:', terrainError);
+            setNotice('Не удалось получить высоту этой точки. Проверьте подключение к Cesium World Terrain.');
+          }
+        }, ScreenSpaceEventType.LEFT_CLICK);
+
+        v.clock.onTick.addEventListener(() => {
+          setClock(JulianDate.toDate(v.clock.currentTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+        });
+
+        keyDown = (event: KeyboardEvent) => {
+          const key = event.key.toLowerCase();
+          if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'shift'].includes(key)) {
+            event.preventDefault();
+            keys.add(key);
+          }
+        };
+        keyUp = (event: KeyboardEvent) => keys.delete(event.key.toLowerCase());
+        window.addEventListener('keydown', keyDown);
+        window.addEventListener('keyup', keyUp);
+
+        let last = performance.now();
+        let lastTerrainCheck = 0;
+        let terrainCheckInFlight = false;
+        const move = (now: number) => {
+          if (!alive || v.isDestroyed()) return;
+          const dt = Math.min((now - last) / 1000, 0.05);
+          last = now;
+          const p = position.current;
+          const forward = (keys.has('w') || keys.has('arrowup') ? 1 : 0) -
+            (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
+          const right = (keys.has('d') || keys.has('arrowright') ? 1 : 0) -
+            (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
+          const heading = v.camera.heading;
+          const step = speed * dt / 111320;
+          const north = Math.cos(heading) * forward - Math.sin(heading) * right;
+          const east = Math.sin(heading) * forward + Math.cos(heading) * right;
+          let moved = false;
+
+          if (forward || right) {
+            p.lat += north * step;
+            p.lon += east * step / Math.max(0.1, Math.cos(p.lat * Math.PI / 180));
+            moved = true;
+          }
+          if (keys.has(' ')) { p.height += speed * dt * 2; moved = true; }
+          if (keys.has('shift')) { p.height -= speed * dt * 2; moved = true; }
+
+          if (moved) {
+            p.lat = Math.max(-89.9, Math.min(89.9, p.lat));
+            p.lon = ((p.lon + 180) % 360 + 360) % 360 - 180;
+            const loadedGround = v.scene.globe.getHeight(Cartographic.fromDegrees(p.lon, p.lat));
+            if (Number.isFinite(loadedGround)) groundHeightRef.current = loadedGround as number;
+            p.height = Math.max(p.height, groundHeightRef.current + 1.7);
+            p.heading = heading;
+            v.camera.setView({
+              destination: Cartesian3.fromDegrees(p.lon, p.lat, p.height),
+              orientation: { heading, pitch: v.camera.pitch, roll: 0 },
+            });
+            socket.current?.emit('player:move', p);
+
+            // Refine collision height from the real terrain periodically, not every frame.
+            if (now - lastTerrainCheck > 900 && !terrainCheckInFlight) {
+              lastTerrainCheck = now;
+              terrainCheckInFlight = true;
+              sampleGround(v, p.lat, p.lon).then((ground) => {
+                if (!alive) return;
+                groundHeightRef.current = ground;
+                p.height = Math.max(p.height, ground + 1.7);
+              }).catch((terrainError) => {
+                console.warn('Terrain collision sample failed:', terrainError);
+              }).finally(() => { terrainCheckInFlight = false; });
+            }
+          }
+          frameId = requestAnimationFrame(move);
+        };
+        frameId = requestAnimationFrame(move);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Cesium initialization failed');
+      }
+    })();
+
+    return () => {
+      alive = false;
+      cancelAnimationFrame(frameId);
+      if (keyDown) window.removeEventListener('keydown', keyDown);
+      if (keyUp) window.removeEventListener('keyup', keyUp);
+      handler?.destroy();
+      socket.current?.disconnect();
+      if (viewer.current && !viewer.current.isDestroyed()) viewer.current.destroy();
+      viewer.current = null;
+      weatherLayerRef.current = null;
+    };
+  }, [user]);
+
+  useEffect(() => {
+    if (!user || socket.current) return;
+    const s = io(API, { auth: { token } });
+    socket.current = s;
+    s.on('connect_error', e => setError('Realtime: ' + e.message));
+    s.on('presence:list', setOnline);
+    s.on('chat:message', (m: any) => setChatLog(v => [...v, `${m.nickname}: ${m.body}`]));
+    s.on('player:moved', (p: any) => setOnline(v => {
+      const rest = v.filter(x => x.id !== p.id);
+      return [...rest, p];
+    }));
+    return () => { s.disconnect(); socket.current = null; };
+  }, [user, token]);
+
+  async function auth() {
+    setError('');
+    try {
+      const r = await request<{ token: string; user: AuthUser }>(`/api/auth/${register ? 'register' : 'login'}`, {
+        method: 'POST', body: JSON.stringify({ nickname, password }),
+      });
+      localStorage.setItem(TOKEN_KEY, r.token);
+      setToken(r.token);
+      setUser(r.user);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Authentication failed');
+    }
+  }
+
+  async function find() {
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(search)}`);
+      const a = await r.json();
+      if (!a[0]) throw new Error('Место не найдено');
+      const lat = Number(a[0].lat), lon = Number(a[0].lon);
+      const v = viewer.current;
+      if (!v) return;
+      const sampled = await sampleTerrainMostDetailed(v.terrainProvider, [Cartographic.fromDegrees(lon, lat)]);
+      const ground = Number.isFinite(sampled[0]?.height) ? sampled[0].height : 0;
+      groundHeightRef.current = ground;
+      position.current.lat = lat;
+      position.current.lon = lon;
+      position.current.height = ground + 1.7;
+      v.camera.flyTo({
+        destination: Cartesian3.fromDegrees(lon, lat, ground + 1.7),
+        orientation: { heading: v.camera.heading, pitch: -0.12, roll: 0 },
+        duration: 1.5,
+      });
+      setNotice(`Найдено место. Высота поверхности: ${ground.toFixed(1)} м; вид от первого лица.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Search failed');
+    }
+  }
+
+  async function setWeatherLayer(layer: string, mapChoice = map) {
+    setWeather(layer);
+    const v = viewer.current;
+    if (!v) return;
+    const requestId = ++layerRequestRef.current;
+    weatherLayerRef.current = null;
+    v.imageryLayers.removeAll();
+
+    try {
+      if (mapChoice === 'ion' && import.meta.env.VITE_CESIUM_ION_TOKEN) {
+        try {
+          const provider = await IonImageryProvider.fromAssetId(2);
+          if (requestId !== layerRequestRef.current) return;
+          v.imageryLayers.addImageryProvider(provider);
+        } catch (ionError) {
+          console.warn('Ion imagery unavailable, falling back to OSM:', ionError);
+          v.imageryLayers.addImageryProvider(new UrlTemplateImageryProvider({
+            url: OSM_URL, credit: '© OpenStreetMap contributors',
+          }));
+          setNotice('Cesium Ion imagery недоступна; включена базовая карта OpenStreetMap.');
+        }
+      } else {
+        v.imageryLayers.addImageryProvider(new UrlTemplateImageryProvider({
+          url: OSM_URL, credit: '© OpenStreetMap contributors',
+        }));
+      }
+
+      if (layer === 'none') {
+        if (requestId === layerRequestRef.current) setNotice('Базовая карта загружена.');
+        return;
+      }
+      if (!WEATHER_LAYERS.has(layer)) return;
+      const key = import.meta.env.VITE_OPENWEATHER_API_KEY;
+      if (!key) {
+        setNotice('Добавьте VITE_OPENWEATHER_API_KEY в Environment Variables сервиса fly-world-web на Render и пересоберите сайт.');
+        return;
+      }
+      const provider = new UrlTemplateImageryProvider({
+        url: `https://tile.openweathermap.org/map/${layer}/{z}/{x}/{y}.png?appid=${encodeURIComponent(key)}`,
+        credit: 'Weather data © OpenWeather',
+        maximumLevel: 18,
+      });
+      if (requestId !== layerRequestRef.current) return;
+      const weatherImagery = v.imageryLayers.addImageryProvider(provider);
+      weatherImagery.alpha = opacityRef.current;
+      weatherLayerRef.current = weatherImagery;
+      setNotice(`Слой OpenWeather «${layer}» включён.`);
+    } catch (e) {
+      console.error('Weather imagery layer failed:', e);
+      setNotice('Не удалось загрузить слой карты. Проверьте API key OpenWeather и доступность тайлов.');
+    }
+  }
+
+  function sendChat() {
+    if (!chat.trim()) return;
+    socket.current?.emit('chat:send', { body: chat });
+    setChat('');
+  }
+
+  if (!user) return <main className="auth"><div className="authbox">
+    <div className="eyebrow">ONLINE WORLD</div><h1>Fly World</h1>
+    <input placeholder="Никнейм" value={nickname} onChange={e => setNickname(e.target.value)} />
+    <input placeholder="Пароль" type="password" value={password} onChange={e => setPassword(e.target.value)} />
+    <button onClick={auth}>{register ? 'Создать аккаунт' : 'Войти'}</button>
+    <a onClick={() => setRegister(!register)}>{register ? 'Уже есть аккаунт?' : 'Регистрация'}</a>
+    {error && <p className="error">{error}</p>}
+  </div></main>;
+
+  return <main className="game">
+    <div ref={globe} className="globe" />
+    <header><div><b>FLY WORLD</b><small>Игрок: {user.nickname} · Онлайн: {online.length}</small></div>
+      <button onClick={() => { localStorage.removeItem(TOKEN_KEY); setUser(null); setToken(''); }}>Выйти</button>
+    </header>
+    <aside className="toolbar">
+      <input value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === 'Enter' && find()} placeholder="Найти место или координаты" />
+      <button onClick={find}>Найти</button>
+      <label>Карта<select value={map} onChange={e => { setMap(e.target.value); void setWeatherLayer(weather, e.target.value); }}>
+        <option value="ion">Cesium Ion</option><option value="osm">OpenStreetMap</option>
+      </select></label>
+      <label>Погода<select value={weather} onChange={e => void setWeatherLayer(e.target.value)}>
+        <option value="none">Нет</option><option value="clouds_new">Облака</option>
+        <option value="precipitation_new">Осадки</option><option value="pressure_new">Давление</option>
+        <option value="temp_new">Температура</option><option value="wind_new">Ветер</option>
+      </select></label>
+      <label>Прозрачность<input type="range" min="0" max="1" step=".05" value={opacity} onChange={e => {
+        const value = Number(e.target.value);
+        setOpacity(value);
+        opacityRef.current = value;
+        if (weatherLayerRef.current) weatherLayerRef.current.alpha = value;
+      }} /></label>
+      <label>Скорость<input type="range" min="5" max="300" value={speed} onChange={e => setSpeed(Number(e.target.value))} /></label>
+      <div className="hint">WASD / стрелки — движение относительно направления камеры · Space / Shift — вверх / вниз · клик по Земле — перейти на точку</div>
+      <b>Местное время: {clock}</b>{notice && <small>{notice}</small>}{error && <small className="error">{error}</small>}
+    </aside>
+    <section className="chatbox">
+      <div className="chatlog">{chatLog.slice(-6).map((x, i) => <p key={i}>{x}</p>)}</div>
+      <div><input value={chat} onChange={e => setChat(e.target.value)} onKeyDown={e => e.key === 'Enter' && sendChat()} placeholder="Сообщение всем игрокам" /><button onClick={sendChat}>➤</button></div>
+    </section>
+  </main>;
 }
