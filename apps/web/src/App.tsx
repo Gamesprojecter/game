@@ -19,7 +19,7 @@ export default function App(){
   if(!user||!globe.current||viewer.current)return;
   let alive=true,cleanupControls=()=>{};
   (async()=>{try{
-   const ionToken=import.meta.env.VITE_CESIUM_ION_TOKEN;if(ionToken)Ion.defaultAccessToken=ionToken;const v=new Viewer(globe.current!,{animation:false,timeline:false,baseLayerPicker:false,baseLayer:false,geocoder:false,homeButton:true,sceneModePicker:true,navigationHelpButton:true,fullscreenButton:true,infoBox:false,selectionIndicator:false,shouldAnimate:true});
+   const ionToken=import.meta.env.VITE_CESIUM_ION_TOKEN;if(ionToken)(Ion as any).defaultAccessToken=ionToken;const v=new Viewer(globe.current!,{animation:false,timeline:false,baseLayerPicker:false,baseLayer:false,geocoder:false,homeButton:true,sceneModePicker:true,navigationHelpButton:true,fullscreenButton:true,infoBox:false,selectionIndicator:false,shouldAnimate:true});
    viewer.current=v;v.scene.globe.enableLighting=true;v.clock.clockRange=ClockRange.UNBOUNDED;v.scene.globe.depthTestAgainstTerrain=true;
    v.imageryLayers.addImageryProvider(new UrlTemplateImageryProvider({url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',credit:'© OpenStreetMap contributors'}));
    try{v.terrainProvider=await createWorldTerrainAsync();}catch{setNotice('World Terrain недоступен: проверьте Cesium Ion token и доступ к terrain asset.');}
