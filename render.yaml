@@ -32,10 +32,12 @@ services:
         sync: false
       - key: GROQ_STT_MODEL
         value: whisper-large-v3-turbo
-      - key: TURN_URLS
+      - key: TURN_KEY_ID
         sync: false
-      - key: TURN_SHARED_SECRET
+      - key: TURN_KEY_API_TOKEN
         sync: false
+      - key: TURN_CREDENTIAL_TTL_SECONDS
+        value: "86400"
       - key: MODEL_STORAGE_PATH
         value: /var/data/models
       - key: MEDIA_STORAGE_PATH
