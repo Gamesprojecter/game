@@ -16,7 +16,7 @@ export default function App(){
   (async()=>{try{
    const v=new Viewer(globe.current!,{animation:false,timeline:false,baseLayerPicker:false,geocoder:false,homeButton:true,sceneModePicker:true,navigationHelpButton:true,fullscreenButton:true,infoBox:false,selectionIndicator:false,shouldAnimate:true});
    viewer.current=v;v.scene.globe.enableLighting=true;v.clock.clockRange=ClockRange.UNBOUNDED;
-   const ionToken=import.meta.env.VITE_CESIUM_ION_TOKEN;if(ionToken){(await import('cesium')).Ion.default.defaultAccessToken=ionToken;}
+   const ionToken=import.meta.env.VITE_CESIUM_ION_TOKEN;if(ionToken){(await import('cesium')).Ion.defaultAccessToken=ionToken;}
    try{v.terrainProvider=await createWorldTerrainAsync();}catch{setNotice('World Terrain недоступен: проверьте Cesium Ion token и доступ к terrain asset.');}
    try{v.scene.primitives.add(await createOsmBuildingsAsync());}catch{setNotice('3D buildings недоступны в текущем Cesium Ion аккаунте.');}
    v.camera.flyTo({destination:Cartesian3.fromDegrees(position.current.lon,position.current.lat,position.current.height+18000),duration:0});
