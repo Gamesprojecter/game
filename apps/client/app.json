@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "Fly World",
+    "slug": "fly-world",
+    "version": "0.1.0",
+    "orientation": "landscape",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "backgroundColor": "#07111f"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.gamesprojecter.flyworld"
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}
