@@ -1,3 +1,4 @@
+const API=(import.meta.env.VITE_API_URL||'http://localhost:3000').replace(/\/$/,'');
 import { useEffect, useRef, useState } from 'react';
 import type { Socket } from 'socket.io-client';
 
